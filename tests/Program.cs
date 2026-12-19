@@ -107,6 +107,24 @@ Check(Companion.Read(() => throw new Exception()).First == "Unavailable" &&
     Companion.Read(() => null).First == "Unavailable" && Companion.Read(() => new string('x', 257)).First == "Unavailable" &&
     Companion.Read(() => "alpha\nbeta\ngamma").First == "Unavailable", "Unloaded or malformed optional providers degrade locally");
 Check(!fixture.Command("companions") && settings.Page == 4, "Companion command opens that panel");
+var queried = new List<string>();
+var companions = CompanionCard.Scan(
+    () => [("sentinelgoals", true), ("SentinelGoals", false), ("SentinelDuo", false), ("unrelated", true)],
+    id => { queried.Add(id); return "2 active goals"; });
+Check(queried.SequenceEqual(["SentinelGoals"]) && companions.Length == 3 &&
+    companions[0].Loaded && companions[0].Description(42).Contains("One duty goal ID 42"),
+    "Query only loaded approved providers and keep the duty hint");
+Check(companions[1] is { Status: "INSTALLED · INACTIVE", Loaded: false, Summary: null } &&
+    companions[2] is { Status: "MISSING", Loaded: false, Summary: null },
+    "Inactive and missing companions are distinct and optional");
+companions = CompanionCard.Scan(() => [("SentinelDuo", true), ("SentinelInventory", true)],
+    id => id == "SentinelDuo" ? "Duo summary is private" : throw new InvalidOperationException());
+Check(!companions[0].Loaded && companions[1].Loaded && companions[1].Description(0).Contains("private")
+    && companions[2].Loaded && companions[2].Description(0).Contains("summary unavailable"),
+    "Separate load state from privacy choices and summary failures across refreshes");
+companions = CompanionCard.Scan(() => throw new InvalidOperationException(), _ => "ignored");
+Check(companions.All(card => card.State == CompanionState.Unknown && card.Summary == null),
+    "Failed plugin enumeration never reports missing or stale summaries");
 var totals = Lifetime.Read(new Journal { Active = late, Archive = [new Session
     { Duty = late.Duty, Runs = [new Run { Seconds = 10, Result = Outcome.Mine }], Wipes = 2 }] });
 Check(totals.Sessions == 2 && totals.Duties.Single() is { Clears: 3, Won: 1, Seen: 2, Wipes: 3,

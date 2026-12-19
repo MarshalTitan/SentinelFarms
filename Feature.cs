@@ -29,6 +29,7 @@ internal sealed partial class Feature
     private IDisposable? Connect(IDalamudPluginInterface? pi)
     {
         ipc = pi;
+        if (ipc != null) ipc.ActivePluginsChanged += InvalidateCompanions;
         if (duty != null)
         {
             duty.DutyStarted += Begin;
@@ -43,6 +44,8 @@ internal sealed partial class Feature
     }
     private void Disconnect()
     {
+        if (ipc != null) ipc.ActivePluginsChanged -= InvalidateCompanions;
+        cards = null;
         if (duty != null)
         {
             duty.DutyStarted -= Begin;

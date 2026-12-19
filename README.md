@@ -20,6 +20,8 @@ Install **Sentinel Farms** from the [Sentinel Dalamud repository](https://raw.gi
 
 Open **Companions** (`/sfarms companions`) to see the pinned Goals summary, the Duo summary permitted by its sharing settings and Inventory's bag space and supply counts. The summaries refresh every three seconds while that page is visible. No remote messages, inventory transfers or gameplay commands are sent. Farms never writes to another plugin's counters.
 
+The whole row turns emerald when Dalamud reports a loaded companion. An installed but inactive or missing companion stays neutral. Plugin changes trigger a refresh on the next visible frame. A loaded plugin can still have a private or unavailable summary.
+
 The current Content Finder Condition row ID is shown after a duty is bound. Use it to create a **One duty** goal in Sentinel Goals. Goals credits actual completions independently so a manual Farms correction cannot create duplicate credit. The optional Hub card shows only aggregate counts.
 
 ## In-game checks

@@ -28,6 +28,9 @@ internal static class Demo
             Runs = [new Run { At = time.AddDays(-1), Seconds = 243, Result = Outcome.Mine }]
         });
         f.SelectCharacter(0); f.SelectCharacter(1);
+        f.SetCompanions(CompanionCard.Scan(
+            () => [("SentinelGoals", true), ("SentinelDuo", true), ("SentinelInventory", false)],
+            id => id == "SentinelGoals" ? "One duty  16/25" : "Duo summary is private"));
         return f;
     }
 }
