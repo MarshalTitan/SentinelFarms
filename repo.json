@@ -3,7 +3,7 @@
     "Author": "MTitan",
     "Name": "Sentinel Farms",
     "InternalName": "SentinelFarms",
-    "AssemblyVersion": "0.1.0.1",
+    "AssemblyVersion": "0.1.0.2",
     "Description": "Duty sessions, clear times, wipes, drops and progress towards token exchanges. Use /sfarms to open Sentinel Farms. Works independently of Sentinel Hub.",
     "ApplicableVersion": "any",
     "RepoUrl": "https://github.com/MarshalTitan/SentinelFarms",
@@ -20,12 +20,12 @@
     "IconUrl": "https://raw.githubusercontent.com/MarshalTitan/SentinelFarms/main/assets/icon.png",
     "Punchline": "Track repeat clears, personal drops and totem exchanges.",
     "AcceptsFeedback": true,
-    "TestingAssemblyVersion": "0.1.0.1",
+    "TestingAssemblyVersion": "0.1.0.2",
     "TestingDalamudApiLevel": 15,
     "SupportsProfiles": true,
-    "DownloadLinkInstall": "https://github.com/MarshalTitan/SentinelFarms/releases/download/v0.1.0.1/SentinelFarms.zip",
-    "DownloadLinkUpdate": "https://github.com/MarshalTitan/SentinelFarms/releases/download/v0.1.0.1/SentinelFarms.zip",
-    "DownloadLinkTesting": "https://github.com/MarshalTitan/SentinelFarms/releases/download/v0.1.0.1/SentinelFarms.zip",
-    "LastUpdate": 1797699110
+    "DownloadLinkInstall": "https://github.com/MarshalTitan/SentinelFarms/releases/download/v0.1.0.2/SentinelFarms.zip",
+    "DownloadLinkUpdate": "https://github.com/MarshalTitan/SentinelFarms/releases/download/v0.1.0.2/SentinelFarms.zip",
+    "DownloadLinkTesting": "https://github.com/MarshalTitan/SentinelFarms/releases/download/v0.1.0.2/SentinelFarms.zip",
+    "LastUpdate": 1797877511
   }
 ]
