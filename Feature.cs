@@ -1,3 +1,4 @@
+using SentinelCore.Diagnostics;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Game.DutyState;
 using Dalamud.Plugin;
@@ -72,13 +73,13 @@ internal sealed partial class Feature
         var running = attempt.Running;
         attempt.Start(s, id, Name(id), Environment.TickCount64);
         if (!attempt.Running) { StopEvidence(); return; }
-        if (!running) OpenEvidence();
+        if (!running) { OpenEvidence(); diagnostics?.Emit(SignalKind.Started); }
         Changed();
     }
     private void Wipe(IDutyStateEventArgs e)
     {
         if (Live && Book?.Active is { } s && attempt.Wipe(s, e.ContentFinderCondition.RowId))
-        { StopEvidence(); Changed(); }
+        { StopEvidence(); diagnostics?.Emit(SignalKind.Warning); Changed(); }
     }
     private void Finish(IDutyStateEventArgs e)
     {
@@ -93,6 +94,7 @@ internal sealed partial class Feature
         bagsChanged = true;
         Evidence(s);
         offset = 0;
+        diagnostics?.Emit(SignalKind.DutyCompleted);
         Changed("Clear recorded. Confirm your drops in Run log.");
     }
     private void Attach()
@@ -100,7 +102,7 @@ internal sealed partial class Feature
         if (!attempt.CanAttach || !Live || Book?.Active is not { } s || duty?.IsDutyStarted != true) return;
         var id = duty.ContentFinderCondition.RowId;
         if (id == 0 || (s.Duty != 0 && s.Duty != id)) return;
-        if (attempt.Join(s, id, Name(id))) { OpenEvidence(); Changed(); }
+        if (attempt.Join(s, id, Name(id))) { OpenEvidence(); diagnostics?.Emit(SignalKind.Started); Changed(); }
     }
     private void Fresh()
     {
@@ -133,7 +135,18 @@ internal sealed partial class Feature
         SaveSoon();
         return false;
     }
-    private string Describe(Journal j) => j.Active is { } s ? $"{s.Runs.Count} clears · {s.Wipes} wipes\n{s.Seen} drops seen · {s.Won} won" : "No active farm";
+    // Never publish a user-entered reward label, duty name or winner to the card.
+    internal string Describe(Journal j)
+    {
+        if (j.Active is not {} s) return "No active farm";
+        bool mount = s.RewardItemId > 0 ? Lookup((uint)s.RewardItemId).Mount
+            : string.Equals(s.Reward, "Mount", StringComparison.OrdinalIgnoreCase);
+        var token = s.Exchange.Stock is int stock
+            ? (s.Exchange.Cost > 0 ? $"{stock}/{s.Exchange.Cost} tokens" : $"{stock} tokens")
+            : s.Gained > 0 ? $"+{s.Gained} tokens earned" : "Token stock unknown";
+        return $"Clears {s.Runs.Count} · Wipes {s.Wipes} · Drops {s.Seen}\n" +
+            $"{(mount ? "Mounts" : "Rewards")} won {s.Won} · {token}";
+    }
     private static string Time(double seconds) => seconds <= 0 ? "—" : $"{(int)Math.Round(seconds) / 60}:{(int)Math.Round(seconds) % 60:00}";
     private void Start(Journal j)
     {
@@ -172,7 +185,7 @@ internal sealed partial class Feature
             $"{s.Reward}   ·   {(attempt.Running ? "In progress" : s.Duty == 0 ? "Armed for the next duty" : "Tracking this duty")}   ·   {s.Wipes} wipes", 188);
         if (c.Button("end", confirm ? "Confirm end" : "End session", c.Width - 178, 9, 176, 45, color: confirm ? Gold : Silver))
         {
-            if (confirm) { j.Close(Clock()); Fresh(); Changed("Session closed."); return; }
+            if (confirm) { j.Close(Clock()); diagnostics?.Emit(SignalKind.Stopped); Fresh(); Changed("Session closed."); return; }
             confirm = true;
         }
         Metric(c, 108, 0, "Clears", s.Runs.Count.ToString());
@@ -302,6 +315,7 @@ internal sealed partial class Feature
         }
         catch { Tell("Could not read the item. Previous stock kept."); return; }
         e.ItemId = row; e.Item = name; e.Stock = held = count; e.FromBags = bags; e.Checked = Clock(); e.Cost = cost; e.Yield = yield;
+        diagnostics?.Emit(SignalKind.StateChanged);
         Changed("Exchange and stock updated.");
     }
     private void History(ObsidianCanvas c, Journal j)

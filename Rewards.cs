@@ -188,6 +188,10 @@ internal sealed partial class Feature
             if (old != s.Exchange.Stock && held == old && row == s.Exchange.ItemId)
                 held = s.Exchange.Stock ?? 0;
         }
-        if (changed) Changed();
+        if (changed)
+        {
+            diagnostics?.Emit(SentinelCore.Diagnostics.SignalKind.Milestone);
+            Changed();
+        }
     }
 }

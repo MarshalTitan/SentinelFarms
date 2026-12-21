@@ -25,6 +25,12 @@ Check(fixture.Book == book, "Login restores data");
 var s = book.Active!;
 Check(s.Seen == 2 && s.Won == 0 && s.Streak == 7 && s.Reviewed == 16, "Drops distinct from personal wins");
 Check(s.Exchange.Left == 57 && s.Exchange.More == 29 && s.Gained == 32, "Round up exchange estimate and separate earned tokens");
+var summary = fixture.Summary();
+Check(summary.Contains("Clears 16") && summary.Contains("Drops 2") && summary.Contains("Mounts won 0") &&
+    summary.Contains("42/99 tokens") && summary.Split('\n').Length == 2 && summary.Length <= 160, "Hub tracks targeted mounts and exchange stock");
+var privateSession = new Journal { Active = new Session { Reward = "PRIVATE", Runs = [new Run { Result = Outcome.Mine, Winner = "PRIVATE" }] } };
+Check(!fixture.Describe(privateSession).Contains("PRIVATE") && fixture.Describe(privateSession).Contains("Token stock unknown")
+    && fixture.Describe(privateSession).Contains("Rewards won 1"), "Unknown stock and custom reward stay distinct from mounts");
 s.Exchange.Yield = 0;
 Check(s.Exchange.More == null, "No inferred yield");
 s.Exchange.Stock = 125; s.Exchange.Yield = 2;

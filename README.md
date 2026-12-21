@@ -43,3 +43,7 @@ python .github/package.py check
 ```
 
 The pinned package digests are checked against the embedded libraries. Test data is excluded from the release assembly. The plugin includes its Core libraries. The main command, plugin installer controls and appearance panel use the shared companion host. Modern 3 Obsidian is the default and Modern 2 is selectable. The local summary endpoint is `Sentinel.SentinelFarms.Summary.v1`.
+
+## Local dashboard and diagnostics
+
+Hub shows clears, wipes, drops seen, personal wins and the last recorded token stock against the exchange cost. Tokens include trial totems. With no stock reading the card can show recorded gains only. Mount wins require the Mount target or a recognized mount item ID. A win means a reward recorded in this session, without implying an unlock. Rewind can record typed duty starts, wipes as warnings, completions, new evidence, exchange changes, stops and save failures. No reward text or party names enter these signals.
