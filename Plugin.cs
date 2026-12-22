@@ -127,6 +127,7 @@ internal sealed partial class Feature : IDisposable
     }
     private void Changed(string note = "")
     {
+        computed=null;
         lifetime = null;
         Refresh();
         SaveSoon();
@@ -147,6 +148,7 @@ internal sealed partial class Feature : IDisposable
 
     public void Draw(int page, ObsidianCanvas c)
     {
+        if(ipc!=null && PlanningPort.Private(ipc)) {Heading(c,"Privacy mode","Farm details hidden.");End(c,135);return;}
         if (Book == null || (player != null && !Live))
         {
             c.Text("Waiting for character", 4, 38, 34, c.Width - 8, Ink, true);

@@ -8,6 +8,12 @@ void Check(bool ok, string label)
     Console.WriteLine("PASS " + label);
 }
 var t = new DateTimeOffset(2026, 12, 18, 20, 0, 0, TimeSpan.Zero);
+var measured = new Session {Duty=100,Started=t.AddHours(-2),Wipes=2,Exchange=new(){Cost=99,Stock=95,Yield=2}, Runs=[new(){At=t.AddMinutes(-30), Seconds=172, Result=Outcome.Mine},new(){At=t, Result=Outcome.Unreviewed}]};
+var previous=new Session {Duty=100,Started=t.AddHours(-5),Closed=t.AddHours(-4),Runs=[new(){Seconds=140}]};
+var study=Efficiency.Measure(new Journal {Archive=[previous]},measured,t);
+Check(study is {Hours:2,RunsPerHour:1,IntervalMinutes:30,HoursLeft:2,MeanSession:1,SessionsLeft:2},"Wall-clock forecast includes downtime");
+Check(study is {DropRate:100,Sample:3,PriorBest:140,Best:172,Unknown:1},"Unreviewed drops excluded");
+Check(Efficiency.Measure(new(),new(),t) is {DropRate:null,HoursLeft:null,SessionsLeft:null},"No evidence stays unknown");
 var options = new Settings();
 Check(options.Theme == SentinelCore.UI.Obsidian.Theme, "Obsidian default");
 Check(options.Open(11) != options.Open(22) && options.Open(11) == options.Open(11), "Character isolation");

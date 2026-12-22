@@ -30,6 +30,7 @@ internal sealed partial class Feature
     private IDisposable? Connect(IDalamudPluginInterface? pi)
     {
         ipc = pi;
+        if(pi!=null) Register(pi);
         if (ipc != null) ipc.ActivePluginsChanged += InvalidateCompanions;
         if (duty != null)
         {
@@ -45,6 +46,7 @@ internal sealed partial class Feature
     }
     private void Disconnect()
     {
+        Unregister();
         if (ipc != null) ipc.ActivePluginsChanged -= InvalidateCompanions;
         cards = null;
         if (duty != null)
@@ -110,6 +112,7 @@ internal sealed partial class Feature
         StopEvidence();
         cards = null;
         lifetime = null;
+        computed=null; performance=null; other=null; refreshPartner=0;
         target = 0;
         selected = null; past = null; confirm = showOlder = custom = false; offset = history = 0;
         reward = winner = loot = "";
@@ -127,9 +130,11 @@ internal sealed partial class Feature
     public void ExtraDraw() { }
     public bool Command(string args)
     {
+        performance=args.Trim().Equals("efficiency",StringComparison.OrdinalIgnoreCase)?Book?.Active:null;
+        computed=null;
         settings.Page = args.Trim().ToLowerInvariant() switch
         {
-            "session" => 0, "runs" => 1, "exchange" => 2, "history" => 3, "companions" => 4,
+            "session" or "efficiency" => 0, "runs" => 1, "exchange" => 2, "history" => 3, "companions" => 4,
             _ => settings.Page
         };
         SaveSoon();
@@ -163,6 +168,10 @@ internal sealed partial class Feature
     }
     private void Page(int page, ObsidianCanvas c, Journal j)
     {
+        if (page!=0 && page!=3) performance=null;
+        if (performance!=null && (page==0 && performance==j.Active || page==3 && performance!=j.Active))
+        {ShowEfficiency(c,j,performance);return;}
+        performance=null;
         if (page != 0) confirm = false;
         if (page is not (1 or 3) && showOlder) { showOlder = custom = false; selected = null; offset = 0; }
         if (page == 3) { History(c, j); return; }
@@ -203,7 +212,8 @@ internal sealed partial class Feature
         if (c.Button("review", "Review drops", 0, 698, 208, 46, ObsidianIcon.List, Mint))
         { showOlder = false; selected = null; settings.Page = 1; }
         if (c.Button("exchange", "Exchange", 221, 698, 168, 46, ObsidianIcon.Bag)) settings.Page = 2;
-        End(c, 755);
+        if(c.Button("performance","Efficiency and party objectives",0,758,c.Width,45,ObsidianIcon.Clock,Mint)) {performance=s;computed=null;}
+        End(c, 820);
     }
 
     private void Edit(Run? r)
@@ -331,7 +341,8 @@ internal sealed partial class Feature
             c.Text(s.Title.Length > 0 ? s.Title : s.Reward, 4, y + 12, 23, c.Width - 158, Ink, true);
             c.Text($"{s.Started.LocalDateTime:d}  ·  {s.Runs.Count} clears  ·  {s.Seen} seen  ·  {s.Won} won", 4, y + 47, 19, c.Width - 158, Silver);
             if (c.Button($"review{i++}", "Runs", c.Width - 148, y + 9, 142, 44)) { past = s; showOlder = true; selected = null; custom = false; offset = 0; settings.Page = 1; }
-            y += 82;
+            if(c.Button($"stats{i}","Efficiency",4,y+74,185,42)) {performance=s;computed=null;}
+            y += 132;
         }
         Pager(c, y, ref history, j.Archive.Count, 5); if (j.Archive.Count > 5) y += 60;
         c.Text("Totals by duty", 5, y + 20, 26, c.Width - 10, Ink, true); y += 73;

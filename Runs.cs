@@ -38,6 +38,8 @@ public sealed class Session
     public int RewardItemId { get; set; }
     public DateTimeOffset Started { get; set; }
     public DateTimeOffset? Closed { get; set; }
+    public int GoalCount { get; set; }
+    public HashSet<int> PartyDone { get; set; }=[];
     public int Wipes { get; set; }
     public List<Run> Runs { get; set; } = [];
     public Exchange Exchange { get; set; } = new();
@@ -95,6 +97,7 @@ internal sealed class Attempt
 }
 public sealed class Journal
 {
+    public bool ShareWithDuo { get; set; }
     public Session? Active { get; set; }
     public List<Session> Archive { get; set; } = [];
     public IEnumerable<Session> All() => Active == null ? Archive : Archive.Append(Active);
