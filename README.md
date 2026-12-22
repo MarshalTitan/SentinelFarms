@@ -53,3 +53,9 @@ Hub shows clears, wipes, drops seen, personal wins and the last recorded token s
 Open **Efficiency and party objectives** in the session or **Efficiency** in History. The clock runs continuously between starting and closing a session, including breaks, wipes and offline time. Clear intervals use logged timestamps. Unknown loot is excluded from drop rates and breaks a confirmed streak. A seen drop with an unknown winner gives no confirmed loss. Clear estimates use your recorded stock, cost and yield. Hour estimates include the elapsed time and clears of this session and earlier completed sessions of this duty. Session counts require a previous closed session.
 
 Cycle the number of party objectives and mark a numbered slot when that player receives the reward. This is a local checklist. The Exchange link requires a reward item ID and an available provider. It performs a lookup only. Optional Duo sharing exposes the duty, token, recorded stock, cost, clear count and mount ID. Enable separately in Farms and per friend in Duo. Winner names and custom labels stay local. Hub recommendations use measured clear times. Rewind reports stay local until you explicitly export.
+
+## Display preferences · 0.2.0.1
+
+Hub can back up and preview the local built-in theme, opacity, text size, compact navigation and reduced motion. A restore only applies these five preferences. Hub overrides still take precedence. Sharing options, identity, credentials, personal data and history stay outside these exports.
+
+Compare clear pace against earlier sessions for the same duty. Drop rate comparisons use only runs with reviewed outcomes from the same reward item ID. Completed exchanges or party objectives stop prompting Hub for more runs.

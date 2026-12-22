@@ -43,6 +43,8 @@ public sealed class Session
     public int Wipes { get; set; }
     public List<Run> Runs { get; set; } = [];
     public Exchange Exchange { get; set; } = new();
+    [JsonIgnore] public int RemainingMembers => Math.Clamp(GoalCount,0,8) -
+        PartyDone.Count(i=>i>=1 && i<=Math.Clamp(GoalCount,0,8));
     [JsonIgnore] public int Seen => Runs.Count(r => r.Result is Outcome.Seen or Outcome.Other or Outcome.Mine);
     [JsonIgnore] public int Won => Runs.Count(r => r.Result == Outcome.Mine);
     [JsonIgnore] public int Reviewed => Runs.Count(r => r.Result != Outcome.Unreviewed);

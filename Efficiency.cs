@@ -8,7 +8,8 @@ using static SentinelCore.UI.Obsidian;
 namespace SentinelFarms;
 
 internal sealed record Efficiency(double? Hours, double? RunsPerHour, double? IntervalMinutes, double? HoursLeft,
-    int? SessionsLeft, int? Best, int? PriorBest, int Unknown, double? DropRate, int Sample, double? MeanSession)
+    int? SessionsLeft, int? Best, int? PriorBest, int Unknown, double? DropRate, int Sample, double? MeanSession,
+    double? HistoricalPace,double? PriorDropRate,int PriorReviews,int PriorSessions)
 {
     internal static double? Elapsed(Session s, DateTimeOffset now)
     {
@@ -36,9 +37,14 @@ internal sealed record Efficiency(double? Hours, double? RunsPerHour, double? In
         double? mean=prior.Count>0?prior.Average(x=>Elapsed(x,now)):null;
         int? sessions=hoursLeft==0 ? 0 : mean>0 && hoursLeft!=null ?
             (int)Math.Min(int.MaxValue,Math.Ceiling(hoursLeft.Value/mean.Value)) : null;
+        var matching=prior.Where(x=>s.RewardItemId>0 && x.RewardItemId==s.RewardItemId).ToArray();
+        int reviews=matching.Sum(x=>x.Reviewed);
+        double? rate=reviews>0 ? matching.Sum(x=>100d*x.Seen)/reviews : null;
+        double previousHours=prior.Sum(x=>Elapsed(x,now)!.Value);
+        double? priorPace=previousHours>0 ? prior.Sum(x=>x.Runs.Count)/previousHours : null;
         return new(hours,frequency,gap,hoursLeft,sessions,s.Times.Cast<int?>().Min(),
             prior.SelectMany(x=>x.Times).Cast<int?>().Min(),s.Runs.Count-s.Reviewed,
-            s.Reviewed>0?100d*s.Seen/s.Reviewed:null,count,mean);
+            s.Reviewed>0?100d*s.Seen/s.Reviewed:null,count,mean,priorPace,rate,reviews,prior.Count);
     }
 }
 internal sealed record ProgressFact(uint Duty,int Clears,int? Token,int? Held,int? Goal,uint? Mount);
@@ -55,7 +61,13 @@ internal sealed partial class Feature
     private bool Available => Live && ipc!=null && framework?.IsInFrameworkUpdateThread==true && !PlanningPort.Private(ipc);
     private void Register(IDalamudPluginInterface pi)
     {
-        planPort=new(pi,"SentinelFarms",Offers);
+        planPort=new(pi,"SentinelFarms",Offers,
+                snapshot:()=>framework?.IsInFrameworkUpdateThread==true ? DisplayBackup.Capture(settings) : "",
+                restore:(json,apply)=>{
+                    if(framework?.IsInFrameworkUpdateThread!=true || !DisplayBackup.Restore(settings,json,apply))return false;
+                    if(apply)SaveSoon();
+                    return true;
+                });
         try
         {
             progressProvider=pi.GetIpcProvider<string>("Sentinel.SentinelFarms.Progress.v1");
@@ -80,7 +92,7 @@ internal sealed partial class Feature
     }
     private IEnumerable<ActivityOffer> Offers()
     {
-        if (!Available || Book?.Active is not { Duty: >0 } s || s.Won>0 && s.GoalCount<=s.PartyDone.Count || attempt.Running) return [];
+        if (!Available || Book?.Active is not { Duty: >0 } s || (s.Won>0 || s.Exchange.Left==0 || s.GoalCount>0) && s.RemainingMembers==0 || attempt.Running) return [];
         var metrics=Efficiency.Measure(Book,s,Clock());
         var duration=metrics.IntervalMinutes??(s.Times.Length>0?s.Times.Average()/60d:0);
         if (!(duration>0 && duration<=1440)) return [];
@@ -127,7 +139,13 @@ internal sealed partial class Feature
             }catch{}
             if (!opened) Tell("Select a reward item ID and check Exchange availability.");
         }
-        float y=916;
+        var history=Card(c,916,266,"Compare prior sessions on this duty",ObsidianIcon.History);
+        Line(history,89,"Prior clears / hour",r.HistoricalPace is {} speed?$"{speed:0.00} · {r.PriorSessions} sessions":"No comparison");
+        Line(history,132,"Pace change",r.RunsPerHour is {} recent && r.HistoricalPace>0?
+            $"{100*(recent/r.HistoricalPace.Value-1):+0.0;-0.0;0}%":"Unknown");
+        Line(history,174,"Prior drop rate",r.PriorDropRate is {} rate?$"{rate:0.#}% · {r.PriorReviews} known":"No matching reward ID");
+        history.Text("Pace includes all rewards. Drop comparisons require the same reward item ID.",18,220,18,history.Width-36,Silver);
+        float y=1205;
         if (j.Active==s)
         {
             c.Text("Party checklist · Confirm individual slots after each award",4,y+14,21,c.Width-8,Ink,true);
@@ -167,7 +185,7 @@ internal sealed partial class Feature
                 y+=36;
             }
         }
-        int left=s.GoalCount-s.PartyDone.Count(i=>i>=1 && i<=s.GoalCount);
+        int left=s.RemainingMembers;
         c.Text(s.GoalCount==0?"No party checklist":$"{left} of {s.GoalCount} still need this reward",4,y,20,c.Width-8,Mint);y+=30;
         if(c.Button("issue","Report Issue",4,y,200,42) && ipc!=null && !PlanningPort.Report(ipc,"SentinelFarms"))Tell("Rewind unavailable.");
         End(c,y+64);
