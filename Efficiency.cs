@@ -129,12 +129,13 @@ internal sealed partial class Feature
         Line(b,172,"Typical session",r.MeanSession is {} mean?$"{mean:0.00} h":"Need closed sessions",Silver);
         Line(b,212,"Estimated sessions",r.SessionsLeft?.ToString()??"Unknown");
         b.Text($"Based on {r.Sample} clears for duty #{s.Duty}. Stock and yield are from Exchange.",18,257,18,b.Width-36,Silver);
-        if (b.Button("lookup","View reward in Exchange",18,285,b.Width-36,43))
+        if (b.Button("lookup","Find reward vendors",18,285,b.Width-36,43))
         {
             bool opened=false;
             try
             {
-                var gate=ipc?.GetIpcSubscriber<uint,bool>("Sentinel.SentinelExchange.Lookup.v1");
+                var gate=ipc?.GetIpcSubscriber<uint,bool>(SentinelCore.Ipc.Production.VendorSearch);
+                if(gate?.HasFunction!=true)gate=ipc?.GetIpcSubscriber<uint,bool>("Sentinel.SentinelExchange.Lookup.v1");
                 if (s.RewardItemId>0 && gate?.HasFunction==true) opened=gate.InvokeFunc((uint)s.RewardItemId);
             }catch{}
             if (!opened) Tell("Select a reward item ID and check Exchange availability.");
